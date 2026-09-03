@@ -9,8 +9,10 @@
 export interface SystemConfig {
   /** 活動名稱 (如: 2026 尾牙大抽獎) */
   eventName: string;
-  /** 主題風格 (gachapon: 扭蛋機, marquee: 跑馬燈) */
+  /** 主題風格 (gachapon: 扭蛋機, 3d_sphere: 3D球體) */
   theme: string;
+  /** 背景配色 (red_gold: 喜慶紅金, cyber_neon: 科技霓虹, warm_amber: 溫暖金黃, classic_light: 簡約明亮) */
+  bgPreset: string;
   /** 全局是否允許跨獎項重複中獎 */
   globalRepeat: boolean;
   /** 後台管理員密碼 */
@@ -23,6 +25,8 @@ export interface Participant {
   name: string;
   /** 部門 */
   department?: string;
+  /** 頭像網址 (選填) */
+  avatarUrl?: string;
 }
 
 /** 獎項與規則設定型別 */
@@ -67,6 +71,8 @@ export interface WinnerRecord {
   winnerName: string;
   /** 中獎人部門 */
   department?: string;
+  /** 中獎人頭像 */
+  avatarUrl?: string;
 }
 
 /** GAS 初始化 API 回傳結果 */
@@ -75,6 +81,7 @@ export interface InitialDataResponse {
   config: {
     EventName: string;
     Theme: string;
+    BgPreset?: string;
     AdminPassword?: string;
     GlobalRepeat: boolean;
   };
@@ -98,6 +105,7 @@ export interface InitialDataResponse {
     prizeName: string;
     winnerName: string;
     department?: string;
+    avatarUrl?: string;
   }>;
   error?: string;
 }

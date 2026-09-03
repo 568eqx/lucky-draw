@@ -1,17 +1,20 @@
 <template>
-  <div class="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-pink-50 flex flex-col font-sans selection:bg-orange-500 selection:text-white">
+  <div 
+    class="min-h-screen flex flex-col font-sans transition-colors duration-500 selection:bg-amber-500 selection:text-slate-950"
+    :class="bgContainerClass"
+  >
     
-    <!-- 1. 全局 Header 導覽列 -->
-    <header class="w-full bg-white/80 backdrop-blur-md border-b border-orange-100 sticky top-0 z-40 px-4 py-3 shadow-sm">
+    <!-- 1. 全局 Header 導覽列 (清爽亮色風格，對齊 Image 1) -->
+    <header class="w-full bg-white/90 backdrop-blur-md border-b border-orange-100/80 sticky top-0 z-40 px-4 py-3 shadow-sm">
       <div class="max-w-6xl mx-auto flex items-center justify-between">
         
         <!-- 左側：活動標題 -->
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-orange-500 to-pink-500 flex items-center justify-center text-white font-black text-xl shadow-md">
-            🎰
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-pink-500 via-rose-500 to-orange-500 flex items-center justify-center text-white font-black text-xl shadow-md">
+            {{ currentTheme === '3d_sphere' ? '🌐' : '🎰' }}
           </div>
           <div>
-            <h1 class="text-lg sm:text-xl font-black text-slate-800 tracking-wide line-clamp-1">
+            <h1 class="text-lg sm:text-xl font-black text-slate-900 tracking-wide line-clamp-1">
               {{ eventName }}
             </h1>
             <span class="text-[11px] font-bold text-orange-600 flex items-center gap-1">
@@ -31,10 +34,10 @@
             🏆 中獎榜單 ({{ winnerRecords.length }})
           </button>
 
-          <!-- 管理員設定與連線按鈕 -->
+          <!-- 管理員設定與連線按鈕 (亮色按鈕) -->
           <button 
             @click="showAdminModal = true"
-            class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition-all border border-slate-200 cursor-pointer"
+            class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition-all border border-slate-200/80 shadow-sm cursor-pointer"
             title="系統與 GAS 連線設定"
           >
             ⚙️
@@ -48,14 +51,26 @@
     <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-4 flex flex-col items-center justify-start">
       
       <!-- 頂部 Notification Alert -->
-      <div v-if="alertMessage" class="w-full mb-4 p-3.5 bg-rose-100 border border-rose-300 text-rose-800 text-sm font-bold rounded-2xl flex items-center justify-between shadow-sm animate-bounce-in">
+      <div v-if="alertMessage" class="w-full mb-4 p-3.5 bg-rose-950/80 border border-rose-500/50 text-rose-200 text-sm font-bold rounded-2xl flex items-center justify-between shadow-sm animate-bounce-in">
         <span>⚠️ {{ alertMessage }}</span>
-        <button @click="alertMessage = ''" class="text-rose-600 hover:text-rose-900 font-bold ml-2">✕</button>
+        <button @click="alertMessage = ''" class="text-rose-400 hover:text-rose-200 font-bold ml-2">✕</button>
       </div>
 
-      <!-- 扭蛋機視覺主題元件 -->
+      <!-- 扭蛋機視覺主題元件 (當 Theme 為 gachapon 時) -->
       <GachaponTheme
+        v-if="currentTheme === 'gachapon'"
         ref="gachaponRef"
+        :currentPrize="currentPrize"
+        @start-draw="handleStartDraw"
+        @reveal-prize="handleRevealPrize"
+      />
+
+      <!-- 3D 旋轉球體視覺主題元件 (當 Theme 為 3d_sphere 時) -->
+      <SphereTheme
+        v-else-if="currentTheme === '3d_sphere'"
+        ref="sphereRef"
+        :participants="participants"
+        :winners="winnerRecords"
         :currentPrize="currentPrize"
         @start-draw="handleStartDraw"
         @reveal-prize="handleRevealPrize"
@@ -72,7 +87,7 @@
     </main>
 
     <!-- 3. 頁尾 Footer -->
-    <footer class="w-full py-4 text-center text-xs text-slate-400 border-t border-orange-100/60 bg-white/40">
+    <footer class="w-full py-4 text-center text-xs opacity-60 border-t border-slate-200/60 text-slate-500 bg-white/40">
       線上抽獎系統 &copy; 2026 Powered by Vue 3 + Tailwind CSS + Google Apps Script
     </footer>
 
@@ -86,10 +101,11 @@
     <AdminModal 
       :show="showAdminModal"
       :theme="currentTheme"
+      :bgPreset="currentBgPreset"
       @close="showAdminModal = false"
       @sync-data="loadInitialData"
       @reset-winners="handleResetWinners"
-      @update-theme="t => currentTheme = t"
+      @update-config="handleUpdateConfig"
     />
 
   </div>
@@ -107,6 +123,7 @@ import type { Prize, WinnerRecord, Participant } from '@/types';
 import { GasApiService } from '@/services/gasApi';
 
 import GachaponTheme from '@/components/GachaponTheme.vue';
+import SphereTheme from '@/components/SphereTheme.vue';
 import PrizeList from '@/components/PrizeList.vue';
 import WinnerBoard from '@/components/WinnerBoard.vue';
 import AdminModal from '@/components/AdminModal.vue';
@@ -114,6 +131,7 @@ import AdminModal from '@/components/AdminModal.vue';
 // 狀態宣告
 const eventName = ref<string>('線上抽獎大會');
 const currentTheme = ref<string>('gachapon');
+const currentBgPreset = ref<string>('red_gold');
 const prizes = ref<Prize[]>([]);
 const winnerRecords = ref<WinnerRecord[]>([]);
 const participants = ref<Participant[]>([]);
@@ -124,8 +142,25 @@ const showAdminModal = ref<boolean>(false);
 const alertMessage = ref<string>('');
 
 const gachaponRef = ref<InstanceType<typeof GachaponTheme> | null>(null);
+const sphereRef = ref<InstanceType<typeof SphereTheme> | null>(null);
 
 const isMockMode = computed(() => GasApiService.isMockMode());
+
+/** 動態全域背景配色 Class 計算 */
+const bgContainerClass = computed(() => {
+  switch (currentBgPreset.value) {
+    case 'red_gold':
+      return 'bg-gradient-to-br from-red-950 via-rose-950 to-amber-950 text-amber-50';
+    case 'cyber_neon':
+      return 'bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-slate-100';
+    case 'warm_amber':
+      return 'bg-gradient-to-br from-amber-950 via-orange-950 to-amber-900 text-amber-100';
+    case 'classic_light':
+      return 'bg-gradient-to-br from-amber-50 via-orange-50 to-pink-50 text-slate-900';
+    default:
+      return 'bg-gradient-to-br from-red-950 via-rose-950 to-amber-950 text-amber-50';
+  }
+});
 
 /** 當前選擇的獎項物件 */
 const currentPrize = computed(() => {
@@ -141,6 +176,12 @@ const selectPrize = (prize: Prize) => {
   selectedPrizeId.value = String(prize.prizeId).trim();
 };
 
+/** 處理齒輪 Modal 設定更新發送 */
+const handleUpdateConfig = (cfg: { theme: string; bgPreset: string }) => {
+  currentTheme.value = cfg.theme;
+  currentBgPreset.value = cfg.bgPreset;
+};
+
 /** 載入初始 Sheet 資料 */
 const loadInitialData = async () => {
   try {
@@ -149,6 +190,7 @@ const loadInitialData = async () => {
     if (res.success) {
       eventName.value = res.config.EventName || '線上抽獎大會';
       currentTheme.value = res.config.Theme || 'gachapon';
+      currentBgPreset.value = res.config.BgPreset || 'red_gold';
       prizes.value = res.prizes || [];
       winnerRecords.value = res.winners || [];
       participants.value = res.participants || [];
@@ -177,6 +219,7 @@ const handleStartDraw = async (prizeId: string) => {
       if (!winner) {
         alertMessage.value = '未取得中獎人員資料';
         if (gachaponRef.value) gachaponRef.value.resetSpinState();
+        if (sphereRef.value) sphereRef.value.resetSpinState();
         return;
       }
       
@@ -193,24 +236,26 @@ const handleStartDraw = async (prizeId: string) => {
         prizeId,
         prizeName: res.prizeName || prize?.realName || '獎項',
         winnerName: winner.name,
-        department: winner.department
+        department: winner.department,
+        avatarUrl: winner.avatarUrl
       });
 
-      // 觸發扭蛋機開蛋動畫
+      // 觸發對應主題的開蛋/定格特寫動畫
       if (gachaponRef.value) {
         gachaponRef.value.triggerWinAnimation(winner, res.prizeName || prize?.realName || '獎項');
       }
+      if (sphereRef.value) {
+        sphereRef.value.triggerWinAnimation(winner, res.prizeName || prize?.realName || '獎項');
+      }
     } else {
       alertMessage.value = res.error || '抽獎未能成功，請重新再試！';
-      if (gachaponRef.value) {
-        gachaponRef.value.resetSpinState();
-      }
+      if (gachaponRef.value) gachaponRef.value.resetSpinState();
+      if (sphereRef.value) sphereRef.value.resetSpinState();
     }
   } catch (err: any) {
     alertMessage.value = `抽獎過程發生錯誤: ${err.message || err}`;
-    if (gachaponRef.value) {
-      gachaponRef.value.resetSpinState();
-    }
+    if (gachaponRef.value) gachaponRef.value.resetSpinState();
+    if (sphereRef.value) sphereRef.value.resetSpinState();
   }
 };
 

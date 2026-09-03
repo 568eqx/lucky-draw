@@ -19,6 +19,14 @@ const STORAGE_KEYS = {
 };
 
 /** Mock 測試用的假資料 */
+const MOCK_CONFIG = {
+  EventName: '2026 創辦年會抽獎大會 (Mock 測試)',
+  Theme: 'gachapon',
+  BgPreset: 'red_gold',
+  AdminPassword: 'admin',
+  GlobalRepeat: false
+};
+
 const MOCK_PARTICIPANTS: Participant[] = [
   { name: '張小明', department: '研發部' },
   { name: '李美麗', department: '行銷部' },
@@ -118,12 +126,7 @@ export class GasApiService {
       await new Promise(res => setTimeout(res, 400));
       return {
         success: true,
-        config: {
-          EventName: '2026 創辦年會抽獎大會 (Mock 測試)',
-          Theme: 'gachapon',
-          AdminPassword: 'admin',
-          GlobalRepeat: false
-        },
+        config: { ...MOCK_CONFIG },
         participants: [...MOCK_PARTICIPANTS],
         prizes: MOCK_PRIZES.map(p => ({
           ...p,
@@ -144,9 +147,43 @@ export class GasApiService {
   }
 
   /**
+   * 寫回更新 Config 設定 (POST)
+   */
+  static async updateConfig(newConfig: Partial<{ eventName: string; theme: string; bgPreset: string; adminPassword?: string; globalRepeat?: boolean }>): Promise<{ success: boolean; message?: string; error?: string }> {
+    if (this.isMockMode()) {
+      if (newConfig.eventName) MOCK_CONFIG.EventName = newConfig.eventName;
+      if (newConfig.theme) MOCK_CONFIG.Theme = newConfig.theme;
+      if (newConfig.bgPreset) MOCK_CONFIG.BgPreset = newConfig.bgPreset;
+      return { success: true, message: 'Mock 設定已更新！' };
+    }
+
+    const baseUrl = this.getGasUrl();
+    const token = this.getAdminToken();
+
+    const payload = {
+      action: 'updateConfig',
+      config: {
+        EventName: newConfig.eventName,
+        Theme: newConfig.theme,
+        BgPreset: newConfig.bgPreset,
+        AdminPassword: newConfig.adminPassword,
+        GlobalRepeat: newConfig.globalRepeat
+      },
+      token
+    };
+
+    const res = await fetch(baseUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload),
+      redirect: 'follow'
+    });
+
+    return await res.json();
+  }
+
+  /**
    * 觸發抽獎 (POST)
-   * @param prizeId 獎項 ID
-   * @param count 抽取數量 (預設 1)
    */
   static async drawPrize(prizeId: string, count: number = 1): Promise<DrawResultResponse> {
     if (this.isMockMode()) {
@@ -155,11 +192,9 @@ export class GasApiService {
       const prize = MOCK_PRIZES.find(p => p.prizeId === prizeId);
       if (!prize) return { success: false, error: '找不到指定獎項' };
 
-      // 過濾已被抽中的人
       const drawnNames = new Set(MOCK_WINNERS.map(w => w.winnerName));
       let pool = MOCK_PARTICIPANTS.filter(p => !drawnNames.has(p.name));
 
-      // 黑名單過濾
       if (prize.blacklist && prize.blacklist.length > 0) {
         pool = pool.filter(p => !prize.blacklist!.includes(p.name));
       }
@@ -168,7 +203,6 @@ export class GasApiService {
         return { success: false, error: '沒有符合資格的候選名單！' };
       }
 
-      // 白名單優先
       let winnerCandidate: Participant | undefined = undefined;
       if (prize.whitelist && prize.whitelist.length > 0) {
         const whiteListMatch = pool.find(p => prize.whitelist!.includes(p.name));
@@ -188,7 +222,6 @@ export class GasApiService {
 
       const finalWinner: Participant = winnerCandidate;
 
-      // 紀錄 Mock Winners
       prize.drawnCount += 1;
       const record: WinnerRecord = {
         drawId: `DRAW_${Date.now()}`,
@@ -208,7 +241,6 @@ export class GasApiService {
       };
     }
 
-    // 正式呼叫 GAS Web App
     const baseUrl = this.getGasUrl();
     const token = this.getAdminToken();
 
@@ -235,7 +267,6 @@ export class GasApiService {
 
   /**
    * 揭曉獎項名稱 (POST)
-   * @param prizeId 獎項 ID
    */
   static async revealPrize(prizeId: string): Promise<{ success: boolean; realName?: string; error?: string }> {
     if (this.isMockMode()) {
