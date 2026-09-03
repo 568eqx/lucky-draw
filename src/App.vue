@@ -128,10 +128,10 @@ import PrizeList from '@/components/PrizeList.vue';
 import WinnerBoard from '@/components/WinnerBoard.vue';
 import AdminModal from '@/components/AdminModal.vue';
 
-// 狀態宣告
+// 狀態宣告 (預設主題改為 3D 球體 + 簡約明亮)
 const eventName = ref<string>('線上抽獎大會');
-const currentTheme = ref<string>('gachapon');
-const currentBgPreset = ref<string>('red_gold');
+const currentTheme = ref<string>('3d_sphere');
+const currentBgPreset = ref<string>('classic_light');
 const prizes = ref<Prize[]>([]);
 const winnerRecords = ref<WinnerRecord[]>([]);
 const participants = ref<Participant[]>([]);
@@ -158,7 +158,7 @@ const bgContainerClass = computed(() => {
     case 'classic_light':
       return 'bg-gradient-to-br from-amber-50 via-orange-50 to-pink-50 text-slate-900';
     default:
-      return 'bg-gradient-to-br from-red-950 via-rose-950 to-amber-950 text-amber-50';
+      return 'bg-gradient-to-br from-amber-50 via-orange-50 to-pink-50 text-slate-900';
   }
 });
 
@@ -189,8 +189,8 @@ const loadInitialData = async () => {
     const res = await GasApiService.fetchInitialData();
     if (res.success) {
       eventName.value = res.config.EventName || '線上抽獎大會';
-      currentTheme.value = res.config.Theme || 'gachapon';
-      currentBgPreset.value = res.config.BgPreset || 'red_gold';
+      currentTheme.value = res.config.Theme || '3d_sphere';
+      currentBgPreset.value = res.config.BgPreset || 'classic_light';
       prizes.value = res.prizes || [];
       winnerRecords.value = res.winners || [];
       participants.value = res.participants || [];

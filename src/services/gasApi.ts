@@ -18,11 +18,11 @@ const STORAGE_KEYS = {
   MOCK_MODE: 'lucky_draw_mock_mode'
 };
 
-/** Mock 測試用的假資料 */
+/** Mock 測試用的預設設定 (設為 3D 球體 + 簡約明亮) */
 const MOCK_CONFIG = {
   EventName: '2026 創辦年會抽獎大會 (Mock 測試)',
-  Theme: 'gachapon',
-  BgPreset: 'red_gold',
+  Theme: '3d_sphere',
+  BgPreset: 'classic_light',
   AdminPassword: 'admin',
   GlobalRepeat: false
 };
